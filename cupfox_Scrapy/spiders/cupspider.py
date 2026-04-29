@@ -1,4 +1,5 @@
 import os
+import re
 import scrapy
 import subprocess
 from scrapy import Request
@@ -46,7 +47,9 @@ class CupspiderSpider(scrapy.Spider):
         os.makedirs(f'../{title}', exist_ok=True)
 
 
-        base_url = 'https://www.cupfox.in/tea/202630021-'
+        # base_url = 'https://www.cupfox.in/tea/202630021-'
+        # https: // www.cupfox. in / tea / 202264263 - ep10
+        base_url = 'https://www.cupfox.in/tea/' + self.start_url.rsplit('/', 1)[1].split('.')[0] + '-'
         for play in plays_info:
             if os.path.exists(f"../{title}/{play}.mp4"):
                 continue
