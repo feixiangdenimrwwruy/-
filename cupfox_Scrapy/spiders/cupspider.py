@@ -1,3 +1,4 @@
+import os
 import scrapy
 import subprocess
 from scrapy import Request
@@ -19,28 +20,48 @@ from scrapy import Request
 }
 https://www.cupfox.in/tea/202630021-ep2
 '''
-
+# https://www.cupfox.in/vod-detail/202264263.html
 class CupspiderSpider(scrapy.Spider):
     name = "cupspider"
+
+    def __init__(self, start_url=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.start_url = start_url
+
     #allowed_domains = ["www.cupfox.in"]
     allowed_domains = None
-    start_urls = ["https://www.cupfox.in//vod-detail/202630021.html"]
+    # start_urls = ["https://www.cupfox.in//vod-detail/202630021.html"]
+    def start_requests(self):
+        if self.start_url:
+            yield Request(self.start_url)
+        else:
+            yield Request(
+                "https://www.cupfox.in//vod-detail/202630021.html"
+            )
 
     def parse(self, response):
         plays_info = response.xpath('//div[@id="plays"]//span[contains(@ep_slug, "ep")]/@ep_slug').getall()
+        title = response.xpath('//div[contains(@class, "movie-list-header")]/span/text()').get()
+
+        os.makedirs(f'../{title}', exist_ok=True)
+
+
         base_url = 'https://www.cupfox.in/tea/202630021-'
         for play in plays_info:
+            if os.path.exists(f"../{title}/{play}.mp4"):
+                continue
             href_add = base_url + play
             print(href_add)
             yield Request(
                 url=href_add,
                 callback=self.parse_m3u8,
-                meta={"episode": play}
+                meta={"episode": play, "title": title}
             )
-            break # 测试一个
+            # break # 测试一个
 
     def parse_m3u8(self, response):
         episode = response.meta['episode']
+        title = response.meta['title']
         res_m3u8 = response.json()
         # 获取index_m3u8
         index_m3u8 = res_m3u8['video_plays'][0]['play_data']
@@ -51,7 +72,8 @@ class CupspiderSpider(scrapy.Spider):
             callback=self.parse_real_m3u8,
             meta={
                 'episode': episode,
-                'index_url': index_m3u8
+                'index_url': index_m3u8,
+                "title": title
             }
         )
 
@@ -60,6 +82,7 @@ class CupspiderSpider(scrapy.Spider):
         print(12 * "*")
         base = response.meta['index_url'].rsplit('/', 1)[0] + '/'
         episode = response.meta['episode']
+        title = response.meta['title']
 
         real_m3u8 = None
         print(12 * "*")
@@ -76,12 +99,12 @@ class CupspiderSpider(scrapy.Spider):
             self.logger.info(f"\n✅ 真实m3u8获取成功：{real_m3u8}")
             self.logger.info(f"🚀 开始自动下载并合成视频：{episode}.mp4")
 
-            self.download_with_ffmpeg(real_m3u8, f"{episode}.mp4")
+            self.download_with_ffmpeg(real_m3u8, f"../{title}/{episode}.mp4")
 
 
     def download_with_ffmpeg(self, m3u8_url, output_name):
         cmd = [
-            "D:/EXAMPLE/github/ffmpeg.exe",
+            r"D:\Tool\ffmpeg-master-latest-win64-gpl-shared\ffmpeg-master-latest-win64-gpl-shared\bin\ffmpeg.exe",
             "-i", m3u8_url,
             "-c", "copy",
             "-y",
