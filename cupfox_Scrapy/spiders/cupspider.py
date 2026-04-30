@@ -52,6 +52,7 @@ class CupspiderSpider(scrapy.Spider):
         base_url = 'https://www.cupfox.in/tea/' + self.start_url.rsplit('/', 1)[1].split('.')[0] + '-'
         for play in plays_info:
             if os.path.exists(f"../{title}/{play}.mp4"):
+                print(f"{play} 已存在,跳过-----------------------------")
                 continue
             href_add = base_url + play
             print(href_add)
@@ -93,6 +94,11 @@ class CupspiderSpider(scrapy.Spider):
         for line in response.text.splitlines():
             line = line.strip()
             if line and not line.startswith('#'):
+                if "index" in line:
+                    real_m3u8 = response.urljoin(line)
+                    print("index:" + 12 * "@")
+                    print(real_m3u8)
+                    break
                 real_m3u8 = base + line
                 print(12*"@")
                 print(real_m3u8)
